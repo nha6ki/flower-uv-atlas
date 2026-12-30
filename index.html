@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f7">
+<meta name="description" content="12種類の花を、人の色覚と紫外線も感じる鳥の色覚モデルで見比べる図鑑です。手元の写真やカメラ映像にも推定したUV模様を重ねられます。">
+<title>花のUV模様図鑑</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="main.css">
+<script defer src="lab/flowers.js"></script><script defer src="lab/projection.js"></script><script defer src="lab/vision.js"></script><script defer src="atlas-field.js"></script><script defer src="lab/catalog.js"></script><script defer src="lab/evidence.js"></script><script defer src="lab/profiles.js"></script><script defer src="lab/ui.js"></script><script defer src="lab/sources.js"></script><script defer src="main.js"></script>
+</head>
+<body class="atlas">
+<a class="skip" href="#main">本文へ移動</a><header><div class="bar" id="bar"></div></header>
+<main id="main" tabindex="-1">
+<div id="mount">
+<section id="viewer" aria-label="花の写真を比較">
+<div id="photo" data-mode="uv">
+<canvas id="base" width="900" height="900" role="img"></canvas>
+<canvas id="uv" width="900" height="900" role="img"></canvas>
+<span class="left tag">人の色覚</span><span class="right tag">鳥の色覚</span>
+<div id="line"><span><svg viewBox="0 0 32 20"><path d="m11 4-6 6 6 6m10-12 6 6-6 6"/></svg></span></div>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="人の色覚と鳥の色覚の境界">
+<p id="error" role="status"></p>
+</div>
+<div id="modes" role="group" aria-label="表示方法">
+</div>
+</section>
+<section class="settings">
+<h2 class="uvKey">「鳥の色覚」の見方</h2>
+<p class="modelKey">紫外線（UV）に対する鳥の目の反応を推定し、強いほど明るく、弱いほど暗く示します。</p>
+<div class="modelLinks">
+<button type="button" class="uvRead" aria-haspopup="dialog" aria-controls="uvStory">UV模様の推定と限界</button>
+</div>
+</section>
+</div>
+<div id="guidePanel">
+<div id="identity"><div aria-live="polite" aria-atomic="true"><h1 id="name"></h1><i id="latin" lang="la"></i></div>
+<div class="stepper" role="group" aria-label="図鑑の花を切り替える">
+<button id="flowerList" class="lookup" aria-haspopup="dialog" aria-label="花の一覧"></button>
+<button id="prev" aria-label="前の花"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<span id="position" aria-live="off"></span><button id="next" aria-label="次の花"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+</div></div>
+<div id="description"><p id="caption"></p>
+<div class="refrow" hidden>
+<div id="refTitle"></div><div id="examples" role="group" aria-labelledby="refTitle"></div>
+<p id="sampleHint" role="status" hidden></p>
+</div>
+</div>
+<section class="choose"><div class="row"><h2>花を選ぶ <span>全12種・五十音順</span></h2></div>
+<div class="mosaic" role="group" aria-label="花を選ぶ。矢印キーで切り替え">
+<div id="choices"></div>
+</div></section>
+</div></main>
+<aside class="references" id="sources" aria-labelledby="refHeading" tabindex="-1">
+<h2 id="refHeading"><span id="sourceName"></span>の出典</h2>
+<div class="evidence">
+<section>
+<h3>UV模様の資料</h3>
+<div id="records"></div>
+</section>
+<section>
+<h3>図鑑の写真と観察記録</h3>
+<div id="photoCredit"></div>
+</section>
+<section>
+<h3>学名の確認</h3>
+<div id="taxon"></div>
+</section>
+</div>
+</aside>
+<footer><button id="terms" type="button" aria-haspopup="dialog" aria-controls="rights">利用条件・クレジット</button><a class="auditLink" href="#main">上に戻る</a></footer>
+<dialog id="rights" aria-labelledby="rightsTitle"></dialog>
+<dialog id="catalog" aria-labelledby="catalogTitle"></dialog>
+<dialog id="uvStory" aria-labelledby="uvStoryTitle"></dialog>
+<noscript>比較表示にはJavaScriptを有効にしてください。</noscript>
+</body></html>
