@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>花のUV模様図鑑</title></head>
+<body><a href="../#sources">図鑑で出典を開く</a>
+<script>
+// Keep bookmarks to the former source page working.
+const hash=location.hash.slice(1)
+const id=hash==='rights'?new URLSearchParams(location.search).get('flower'):hash
+location.replace('../#'+(hash==='rights'?'rights':'sources')+(id&&/^[a-z0-9]+$/i.test(id)?':'+id:''))
+</script></body></html>

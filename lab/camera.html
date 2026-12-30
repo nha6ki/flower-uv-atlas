@@ -1,0 +1,652 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f7">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; img-src data: blob: 'self'; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<script src="./flowers.js"></script><script src="./projection.js"></script><script src="./vision.js"></script><title>写真・カメラ ｜ 花のUV模様図鑑</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="../main.css"><link rel="icon" href="../mark.svg">
+<body class="camera">
+<a class="skip" href="#main">本文へ移動</a><header><div class="bar" id="bar"></div></header>
+<main class="idle" id="main" tabindex="-1">
+<div class="fieldArt" aria-hidden="true"><img src="framing.svg" alt="" width="520" height="460"></div>
+<section id="mount" hidden aria-label="写真を比較">
+<div id="viewer">
+<div id="frame">
+<video id="camera" muted playsinline hidden></video>
+<canvas id="base" width="720" height="720" role="img" aria-label="人の色覚"></canvas>
+<canvas id="effect" width="720" height="720" role="img" aria-label="鳥の色覚"></canvas>
+<button id="aim" aria-label="花の位置を指定。方向キーで移動し、Enterで決定" hidden><span></span></button>
+<div id="divider"><span></span></div>
+<input id="swipe" type="range" aria-label="人の色覚と鳥の色覚の境界" min="0" max="100" value="50">
+<div class="tag left" id="left">人の色覚</div><div class="tag right" id="right">鳥の色覚</div>
+</div>
+<div id="modes" role="group" aria-label="表示方法"></div>
+</div>
+</section>
+<div id="panel">
+<div id="intro"><h1>身近な花で試す</h1><p>図鑑の12種に対応しています。写真やカメラ映像に、花の種類から推定した紫外線（UV）の模様を重ねます。</p></div>
+<div id="identity" hidden aria-live="polite" aria-atomic="true"><span id="tag"></span><h1 id="title"></h1><i id="latin" lang="la"></i></div>
+<p id="summary" hidden></p>
+<div id="msg" role="status" aria-atomic="true"></div>
+<div id="actions">
+<button id="open" class="mint"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>カメラを開く</button>
+<button id="import"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 19 5-5 3 3 4-5 5 5"/></svg>写真を選ぶ</button>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<button id="snap" class="mint" hidden>静止画にする</button><button id="stop" hidden>停止</button>
+</div>
+<aside class="shootTip"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5"/><circle cx="12" cy="12" r="5"/></svg>花を写すコツ</h2><p>一輪を正面から、花びらの先まで入るように写します。複数の花が写ったら、見たい花の中心をタップしてください。</p></aside>
+<p id="privacy"></p>
+<button type="button" class="uvRead" aria-haspopup="dialog" aria-controls="uvStory">UV模様の推定と限界</button>
+<div class="row autoBar" id="recognition" hidden><label><input type="checkbox" id="automatic" checked> 自動判定</label><button id="guide" class="lookup" aria-haspopup="dialog"></button></div>
+<button id="unpin" hidden>花の指定を解除</button>
+<div class="line" id="tools" hidden>
+<select id="zoom" aria-label="中央を拡大"><option value="1">1 ×</option><option value="1.6">1.6 ×</option><option value="2.4">2.4 ×</option></select>
+<label id="denseLabel"><input id="dense80" type="checkbox"> 小花を探索</label>
+<button id="erase">写真を閉じる</button><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>画像を保存</button></div>
+<div id="targets" role="group" aria-label="対象の花" hidden></div>
+<div class="settings" id="uvInfo" hidden>
+<div id="colorBox">
+<div class="refrow" hidden>
+<div id="refTitle"></div><div id="examples" role="group" aria-labelledby="refTitle"></div>
+<p id="sampleHint" role="status" hidden></p>
+</div>
+<h2 class="uvKey">「鳥の色覚」の見方</h2>
+<p class="modelKey">紫外線（UV）に対する鳥の目の反応を推定し、強いほど明るく、弱いほど暗く示します。</p>
+<div class="modelLinks">
+<button type="button" class="uvRead" aria-haspopup="dialog" aria-controls="uvStory">UV模様の推定と限界</button>
+<a id="more" href="../" target="_blank" rel="noopener noreferrer">図鑑で見る<span aria-hidden="true">↗</span></a>
+</div></div>
+</div></div>
+</main>
+<footer class="foot"><button id="terms" type="button" aria-haspopup="dialog" aria-controls="rights">利用条件・クレジット</button><span id="offline"></span></footer>
+<dialog id="catalog" aria-labelledby="catalogTitle"></dialog>
+<dialog id="rights" aria-labelledby="rightsTitle"></dialog>
+<dialog id="uvStory" aria-labelledby="uvStoryTitle"></dialog>
+<script src="./catalog.js"></script><script src="./evidence.js"></script><script src="./ui.js"></script>
+<script src="./profiles.js"></script>
+<script src="./weights.js"></script><script src="./field.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+function init(){field98.init()}
+const motion78=(()=>{
+ function main(q,minSize=210){
+  const used=new Uint8Array(q.length),queue=new Int32Array(q.length)
+  let best=null,high=0
+  for(let i=0;i<q.length;i++){
+   if(!q[i]||used[i])continue
+   queue[0]=i;used[i]=1
+   let n=1,l=112,t=112,r=0,b=0,sx=0,sy=0
+   for(let j=0;j<n;j++){
+    const p=queue[j],x=p%112,y=p/112|0
+    l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);sx+=x;sy+=y
+    for(const k of [p-112,p+112,x?p-1:-1,x<111?p+1:-1])
+     if(q[k]&&!used[k]){queue[n++]=k;used[k]=1}
+   }
+   const x=sx/n,y=sy/n,d=Math.hypot(x-56,y-56),score=n/(1+d*d/420)
+   if(n>=minSize&&n<10300&&d<38&&score>high){
+    high=score;best={x,y,n,l,r,t,b,map:new Uint8Array(12544)}
+    for(let j=0;j<n;j++)best.map[queue[j]]=q[queue[j]]
+   }
+  }
+  return best
+ }
+ function motion(a,b,box,ox=0,oy=0){
+  const l=Math.max(1,box.l+ox-4),r=Math.min(110,box.r+ox+4)
+  const t=Math.max(1,box.t+oy-4),bot=Math.min(110,box.b+oy+4)
+  const samples=[]
+  let sum=0,sq=0
+  for(let y=t;y<=bot;y+=3)for(let x=l;x<=r;x+=3){
+   const k=112*y+x
+   if(Math.abs(a[k+1]-a[k-1])+Math.abs(a[k+112]-a[k-112])<9)continue
+   samples.push(k);sum+=a[k];sq+=a[k]*a[k]
+  }
+  if(samples.length<14||sq/samples.length-(sum/samples.length)**2<40)return null
+  // Compare local texture as well as raw brightness. Flat and unrelated frames
+  // must fail even when the previous frame was also dark.
+  let best=Infinity,dx=0,dy=0,rho=0
+  function evaluate(u,v){
+   const delta=112*v+u
+   let n=0,sa=0,sb=0,aa=0,bb=0,ab=0,err=0
+   for(const k of samples){
+    const col=k%112+u,j=k+delta
+    if(col<0||col>111||j<0||j>=12544)continue
+    const x=a[k],y=b[j]
+    sa+=x;sb+=y;aa+=x*x;bb+=y*y;ab+=x*y;err+=Math.abs(x-y);n++
+   }
+   if(n<samples.length*.8||Math.abs(sa-sb)>n*38)return
+   const va=aa-sa*sa/n,vb=bb-sb*sb/n
+   if(va<36*n||vb<30*n||vb<va*.15||va<vb*.15)return
+   const corr=(ab-sa*sb/n)/Math.sqrt(va*vb)
+   const cost=err/n+32*(1-corr)+.13*(Math.abs(u)+Math.abs(v))
+   if(cost<best){best=cost;dx=u;dy=v;rho=corr}
+  }
+  evaluate(0,0)
+  if(best>.01){
+   for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)evaluate(x,y)
+   if(rho<.83||Math.max(Math.abs(dx),Math.abs(dy))===6){
+    for(let y=-12;y<=12;y+=2)for(let x=-12;x<=12;x+=2)if(Math.abs(x)>6||Math.abs(y)>6)evaluate(x,y)
+    const i=dx,j=dy
+    for(let y=j-1;y<=j+1;y++)for(let x=i-1;x<=i+1;x++)evaluate(x,y)
+   }
+  }
+  if((rho<.68||best>32)&&!(rho>=.85&&best<=46))return null
+  return {dx,dy,error:best,rho}
+ }
+ return {main,motion}
+})()
+if(typeof module!=='undefined')module.exports=motion78
+
+const supported=Object.keys(automaticFlowers)
+for(const id of supported){
+ if(flora[id]?.latin!==automaticFlowers[id]||!flora[id].examples.length)throw Error('Unmatched UV reference: '+id)
+}
+const base=$('base'),fx=$('effect'),video=$('camera')
+const ctx=base.getContext('2d',{willReadFrequently:true}),ec=fx.getContext('2d')
+const tiny=document.createElement('canvas'),ov=document.createElement('canvas')
+tiny.width=tiny.height=224
+const tc=tiny.getContext('2d',{willReadFrequently:true}),oc=ov.getContext('2d')
+const text=(k,v)=>$(k).textContent=v,show=(k,on)=>$(k).hidden=!on
+let kind='',subject='idle',mode='uv',example='',area=null,active='',focusQ=null
+let photoRGB=null,boxes=[],target=-1,track=null,stream=null,token=0,timer=0,busy=false
+let autoApplied=false
+const isAuto=k=>Object.hasOwn(automaticFlowers,k)
+function say(v){if($('msg').textContent!==v)text('msg',v)}
+function viewpoint(){
+ const v=active?mode:'visible',x=Number($('swipe').value),label=active==='uv'?'鳥の色覚':'検出範囲'
+ const frame=$('frame')
+ frame.dataset.mode=v
+ frame.style.setProperty('--split',x+'%')
+ frame.style.setProperty('--offset',x+'cqw')
+ $('swipe').setAttribute('aria-label','人の色覚と'+label+'の境界')
+ $('swipe').setAttribute('aria-valuetext','人の色覚 '+x+'%、'+label+' '+(100-x)+'%')
+ show('left',v!=='uv'&&(v!=='split'||x>=32))
+ show('right',v!=='visible'&&(v!=='split'||x<=68))
+ text('right',label)
+ const name=flora[kind]?.name||'対象の花'
+ base.setAttribute('aria-label',name+'を人の色覚で表示（元の画像）')
+ fx.setAttribute('aria-label',active==='uv'?name+'を鳥の色覚で表示':name+'の'+label)
+ for(const b of document.querySelectorAll('#modes button[data-mode]')){
+  b.setAttribute('aria-pressed',String(b.dataset.mode===v))
+  b.disabled=!active&&b.dataset.mode!=='visible'
+  if(b.dataset.mode==='uv')b.lastChild.textContent=active?label:'鳥の色覚'
+ }
+ $('save').disabled=subject!=='photo'
+ show('colorBox',active==='uv'&&!!kind)
+ show('summary',active==='uv'&&!!kind)
+ show('uvInfo',active==='uv'&&!!kind)
+}
+$('swipe').oninput=viewpoint
+function centerSplit(x){$('swipe').value=Math.max(7,Math.min(93,Math.round(x*100)));viewpoint()}
+function switchMode(next){
+ if(mode==='split'&&next==='split')$('swipe').value=50
+ mode=next
+ stamp(track?.dx||0,track?.dy||0)
+ viewpoint()
+}
+for(const b of document.querySelectorAll('#modes button[data-mode]'))b.onclick=()=>switchMode(b.dataset.mode)
+function refresh(){
+ const live=subject==='camera',still=subject==='photo',idle=subject==='idle'
+ $('main').classList.toggle('idle',idle)
+ for(const id of ['mount','recognition','identity'])show(id,!idle)
+ show('privacy',idle);show('intro',idle)
+ const p=flora[kind]
+ for(const k of ['open','import'])show(k,!live)
+ for(const k of ['stop','snap'])show(k,live)
+ show('zoom',live)
+ for(const k of ['erase','denseLabel','save'])show(k,still)
+ show('unpin',!idle&&!!kind&&!autoApplied)
+ text('unpin',$('automatic').checked?'自動判定に戻す':'花の指定を解除')
+ show('tools',still||live);show('aim',!idle)
+ text('tag',idle?'':(live?'カメラ':'写真')+(kind?(autoApplied?' ・ 自動候補':' ・ 手動指定'):''))
+ atlasUI.displayName($('title'),p?.name||($('automatic').checked?'花の自動判定':'花の手動指定'))
+ text('latin',p?.latin||'')
+ atlasUI.mark(kind)
+ text('summary',p?caption98(kind):'')
+ if(p)atlasUI.examples(kind,example,id=>{example=id;repaint()})
+ viewpoint()
+}
+function setKind(k,id='',automatic=false){
+ if(k&&!isAuto(k))k=''
+ autoApplied=!!k&&automatic
+ kind=k;example=k?(flora[k].examples.find(z=>z.id===id)||flora[k].examples[0]).id:''
+ refresh()
+ if(subject==='camera'){retint();say(!track?.stable?'一輪を中央に合わせてください。':kind?'追跡中':'花の指定を解除しました。')}
+ else redraw()
+}
+function size(w,h){
+ base.width=fx.width=w;base.height=fx.height=h
+ $('frame').style.setProperty('--ratio',String(w/h))
+}
+function readyForUV(outline){
+ if(!outline)return false
+ const {labels,cx,cy,w}=outline
+ const n=labels.reduce((a,v)=>a+(v>0),0)
+ if(n<39)return false
+ if(labels[Math.round(cy)*w+Math.round(cx)])return true
+ // Dark stamens or a narrow gap between petals can exclude the centroid.
+ // Require a near-complete ring of support and never paint the missing pixels.
+ const R=Math.sqrt(n/Math.PI)
+ if(R<9||!Number.isFinite(cx+cy))return false
+ const bins=new Uint16Array(16)
+ let nearest=Infinity
+ for(let i=0;i<labels.length;i++)if(labels[i]){
+  const x=i%w-cx,y=(i/w|0)-cy,r=Math.hypot(x,y)
+  nearest=Math.min(nearest,r)
+  if(r>=R*.35&&r<=R*1.1)bins[Math.floor((Math.atan2(y,x)/Math.PI+1)*8)%16]++
+ }
+ const covered=bins.reduce((a,v)=>a+(v>=Math.max(2,n*.007)),0)
+ return nearest<=.42*R&&covered>=14
+}
+// Retain only the tracked template between detections. Refresh the model
+// against the current frame rather than dragging a previous RGB image.
+let modelSurface=null
+function updateSurface(src,dx=0,dy=0,channels=4){
+ const {rgba,ramp,width,height,scale,w}=modelSurface,d=rgba.data
+ const sx=Math.round(dx*scale),sy=Math.round(dy*scale)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const j=4*(y*width+x)
+  if(!d[j+3])continue
+  const X=Math.max(0,Math.min(width-1,x+sx)),Y=Math.max(0,Math.min(height-1,y+sy))
+  blueTit.pixel(d,j,src,channels*(Y*width+X),ramp[(y/scale|0)*w+(x/scale|0)])
+ }
+ oc.putImageData(rgba,0,0)
+}
+function drawSurface(outline){
+ modelSurface=null
+ outline=projection92.enclosed(outline,kind)
+ const {labels,w,h,rgb}=outline,p=flora[kind]
+ let field,curve,ramp,hasInk=false
+ if(p&&rgb&&readyForUV(outline)){
+  const refined=projection92.refine(protect98(outline,kind),kind)
+  field=projection92.map(refined,kind)
+  field.weights=refined.weights
+  curve=profile98(kind,example)
+  ramp=texture21(kind,field,curve,w,h)
+  hasInk=!refined.unsupported&&!!curve&&field.alpha.some(v=>v>=212)
+ }
+ // Use the same RGB frame as the mask, even while a short tracking gap is bridged.
+ const scale=rgb&&rgb.length===w*h*12?2:1,width=w*scale,height=h*scale
+ if(ov.width!==width)ov.width=width
+ if(ov.height!==height)ov.height=height
+ const rgba=oc.createImageData(width,height),d=rgba.data
+ let ink=0
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=(y/scale|0)*w+(x/scale|0),j=4*(y*width+x)
+  if(!labels[i])continue
+  if(!hasInk){d[j]=19;d[j+1]=242;d[j+2]=191;d[j+3]=97;continue}
+  if(!field.alpha[i]||field.weights&&!field.weights[y*width+x])continue
+  // Preserve the previous minimum signal check. Opacity now comes from
+  // petal coverage alone, including the UV-absorbing part of each petal.
+  d[j+3]=field.alpha[i]
+  if(Math.round(field.alpha[i]*.56*(1-ramp[i]/255))>=47)ink++
+ }
+ // Keep the intentionally dark sunflower example. A tiny accidental
+ // speck on an otherwise unsupported frame is not an automatic UV result.
+ if(hasInk&&(!projection92.compact(d,width,kind)||ink<10*scale*scale&&curve.some(v=>v<.5))){
+  hasInk=false;d.fill(0)
+  for(let j=0;j<width*height;j++)if(labels[((j/width|0)/scale|0)*w+(j%width/scale|0)]){
+   d[4*j]=19;d[4*j+1]=242;d[4*j+2]=191;d[4*j+3]=97
+  }
+ }
+ if(hasInk){
+  projection92.soften(d,width,height,4,3,1)
+  modelSurface={rgba,ramp,width,height,scale,w}
+  updateSurface(rgb,0,0,3)
+ }else oc.putImageData(rgba,0,0)
+ return hasInk?'uv':'outline'
+}
+function stamp(dx=0,dy=0){
+ ec.clearRect(0,0,fx.width,fx.height)
+ if(mode==='pair'&&active)ec.drawImage(base,0,0)
+ if(active)ec.drawImage(ov,dx*fx.width/112,dy*fx.height/112,fx.width,fx.height)
+}
+function redraw(){
+ if(!area){active='';stamp();viewpoint();return}
+ active=drawSurface(area);stamp();viewpoint()
+ if(kind)say(active==='uv'?'別の花を見るには、その中心をタップしてください。':'花の中心が見つかりません。花全体が写った写真を選んでください。')
+}
+function repaint(){
+ if(mode==='visible')mode='uv'
+ subject==='camera'?retint():redraw()
+}
+$('privacy').innerHTML=atlasUI.icon('shield')+'写真や映像は端末内で処理します。'
+function resume(){
+ if(subject==='idle')return
+ if(subject==='camera'&&track)forgetVotes(track)
+ setKind('')
+ if(subject==='photo'&&area)applyPhoto(focusQ)
+}
+$('unpin').onclick=()=>{
+ if(autoApplied)$('automatic').checked=false
+ resume()
+}
+$('automatic').onchange=()=>{
+ resume()
+}
+function resetInput(){
+ release();clearState()
+ subject='idle';size(1,1);$('swipe').value=50
+ setKind('');say('')
+}
+function clearState(){
+ tc.clearRect(0,0,224,224);ov.width=ov.height=1
+ modelSurface=null;active='';area=photoRGB=focusQ=null;boxes=[];target=-1
+ $('targets').replaceChildren();show('targets',false)
+ $('file').value='';$('dense80').checked=false;aimAt(.5,.5)
+}
+function autoKey(q,outline){
+ if(!$('automatic').checked||!q?.ok||!isAuto(q.uv)||!readyForUV(outline))return ''
+ if(['sun','K','U'].includes(q.uv)&&!outline.labels.includes(1))return ''
+ return q.uv
+}
+function applyPhoto(q){
+ const key=autoKey(q,area)
+ if(key){
+  setKind(key,'',true)
+  if(active==='uv')say('')
+ }else say(!$('automatic').checked?'「花を選ぶ」で種類を指定してください。':!readyForUV(area)?'花全体にピントが合った写真を選んでください。':'種類を判定できません。「花を選ぶ」で指定できます。')
+}
+function forgetVotes(t){
+ t.votes=[];t.lastName='';t.repeat=0;t.confirmed='';t.gaps=0
+}
+function trackKey(t,q,outline,now=0){
+ if(!outline||!$('automatic').checked){forgetVotes(t);return ''}
+ const key=autoKey(q,outline)
+ if(!t.votes||key&&key!==t.lastName)forgetVotes(t)
+ if(key){t.lastName=key;t.lastVote=now;t.gaps=0}
+ else t.gaps++
+ if(t.gaps>2||now-t.lastVote>650){forgetVotes(t);return ''}
+ t.votes.push(key)
+ if(t.votes.length>5)t.votes.shift()
+ t.repeat=t.votes.filter(Boolean).length
+ if(t.repeat<2)t.confirmed=''
+ if(t.repeat>=3&&(key||t.gaps===1))t.confirmed=t.lastName
+ return t.confirmed
+}
+function choose(i,retain=false){
+ const q=field98.focus(photoRGB,boxes[i],boxes)
+ target=i;focusQ=q
+ const labels=q.mask,w=112
+ let x=0,y=0,n=0
+ for(let j=0;j<labels.length;j++)if(labels[j]){x+=j%w;y+=j/w|0;n++}
+ area=n>=28?{labels,w,h:w,cx:x/n,cy:y/n,rgb:photoRGB}:null
+ if(area)centerSplit(area.cx/w)
+ if(!retain||autoApplied)setKind('');else redraw()
+ if(!area){say('花の輪郭が見つかりません。花の中心をタップしてください。')}
+ else if(!kind||autoApplied)applyPhoto(q)
+ const row=$('targets');row.replaceChildren()
+ boxes.forEach((b,j)=>{
+  const t=document.createElement('button')
+  t.textContent=b.manual?'タップ位置':'候補 '+(j+1)
+  t.setAttribute('aria-pressed',String(i===j));t.onclick=()=>{
+   choose(j,!!kind&&!autoApplied)
+   row.children[j]?.focus({preventScroll:true})
+  }
+  row.append(t)
+ })
+ show('targets',boxes.length>1)
+}
+function scan(k='',id=''){
+ init()
+ tc.drawImage(base,0,0,224,224)
+ const d=tc.getImageData(0,0,224,224).data
+ photoRGB=Uint8Array.from({length:224*224*3},(_,i)=>d[4*Math.floor(i/3)+i%3])
+ boxes=field98.search(photoRGB,$('dense80').checked)
+ area=null;focusQ=null;target=-1;show('targets',false)
+ setKind(k,id)
+ if(boxes.length&&(field98.central(boxes[0])||k||$('dense80').checked))choose(0,true)
+ else say('花の中心をタップしてください。')
+}
+$('dense80').onchange=()=>scan(autoApplied?'':kind,autoApplied?'':example)
+let aimX=.5,aimY=.5
+function aimAt(x,y){
+ aimX=Math.max(.01,Math.min(.99,x));aimY=Math.max(.01,Math.min(.99,y))
+ $('aim').style.setProperty('--x',aimX*100+'%');$('aim').style.setProperty('--y',aimY*100+'%')
+ $('aim').setAttribute('aria-label','花の位置 横'+Math.round(aimX*100)+'% 縦'+Math.round(aimY*100)+'%。方向キーで移動、Enterで指定')
+}
+$('aim').onkeydown=e=>{
+ const step=e.shiftKey ? .01 : .05
+ const v={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowDown:[0,step],ArrowUp:[0,-step]}[e.key]
+ if(v){e.preventDefault();aimAt(aimX+v[0],aimY+v[1])}
+}
+$('aim').onclick=e=>{
+ if(busy||subject==='idle')return
+ const box=base.getBoundingClientRect()
+ const rect=mode==='pair'&&active&&e.clientX>box.right?fx.getBoundingClientRect():box
+ const x=e.detail?(e.clientX-rect.left)/rect.width:aimX,y=e.detail?(e.clientY-rect.top)/rect.height:aimY
+ if(x<0||x>=1||y<0||y>=1)return
+ if(subject==='camera'){resetTracking();if(autoApplied)setKind('');track.aim=[x,y];say('タップした位置で花を探しています…');return}
+ if(!photoRGB)return
+ let idx=(focusQ?.ids[(y*112|0)*112+(x*112|0)]||0)-1
+ if(idx<0)idx=boxes.findIndex(b=>Math.hypot(x-b[0],y-b[1])<b[2]*.5)
+ if(idx<0){
+  if(boxes.at(-1)?.manual)boxes.pop()
+  const b=[x,y,.34,1];b.manual=true;idx=boxes.push(b)-1
+ }
+ choose(idx,!!kind&&!autoApplied)
+}
+$('import').onclick=()=>$('file').click()
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f||busy)return
+ busy=true;$('open').disabled=$('import').disabled=true
+ say('写真を解析中…')
+ try{
+  const pic=await createImageBitmap(f)
+  init()
+  if(pic.width/pic.height>5||pic.height/pic.width>5){pic.close();throw Error('panorama')}
+  const k=Math.min(1,960/Math.max(pic.width,pic.height))
+  clearState();subject='photo'
+  size(Math.max(1,Math.round(pic.width*k)),Math.max(1,Math.round(pic.height*k)))
+  ctx.drawImage(pic,0,0,base.width,base.height);pic.close()
+  scan()
+ }catch(err){resetInput();say('写真を開けません。JPEG・PNG・WebPを選んでください。長辺が短辺の5倍を超える写真は、先に切り抜いてください。')}
+ finally{busy=false;$('file').value='';$('open').disabled=$('import').disabled=false}
+}
+$('erase').onclick=()=>{resetInput();$('import').focus()}
+$('save').onclick=()=>{
+ if(subject!=='photo')return
+ const view=active?mode:'visible'
+ const out=document.createElement('canvas'),g=out.getContext('2d')
+ out.width=Math.max(560,base.width);const h=Math.round(base.height*out.width/base.width)
+ const w=out.width
+ if(view==='pair')out.width=2*w
+ const footer=78
+ out.height=h+footer;g.drawImage(base,0,0,w,h)
+ const pos=view==='split'?out.width*Number($('swipe').value)/100:0
+ if(view==='pair')g.drawImage(fx,w,0,w,h)
+ else if(view!=='visible'){
+  g.save();g.beginPath();g.rect(pos,0,out.width-pos,h);g.clip();g.drawImage(fx,0,0,out.width,h);g.restore()
+  if(pos&&pos<out.width){g.fillStyle='white';g.fillRect(pos,0,2,h)}
+ }
+ g.fillStyle='#17233e';g.fillRect(0,h,out.width,footer);g.fillStyle='#fff';g.font='18px sans-serif'
+ const uv=view!=='visible'&&active==='uv'&&pos<out.width
+ g.fillText((view==='pair'?'人の色覚 ／ '+(uv?'鳥の色覚　':''):'')+(uv?flora[kind].name+'　'+(templates21[kind].type==='photo'?'反射UV写真の相対濃淡':example||'模式図')+(view==='pair'?'　アオガラの色覚モデル':'　鳥の色覚（アオガラ）'):view==='visible'||pos===out.width?'人の色覚':'花の検出範囲'),14,h+30,out.width-28)
+ g.fillText('Flower UV Atlas 0.26.0　'+(uv?'推定表示・UV未測定　'+(autoApplied?'自動候補':'手動指定'):'UV未測定'),14,h+58,out.width-28)
+ const a=document.createElement('a');a.href=out.toDataURL();a.download='flower-uv-blue-tit.png';a.click()
+}
+
+function resetTracking(){
+ modelSurface=null
+ track={last:0,box:null,stable:false,dx:0,dy:0,gray:null,aim:null,lastName:'',repeat:0}
+ active='';stamp();viewpoint()
+}
+function retint(){
+ if(!track)resetTracking()
+ const b=track.box
+ if(track.stable&&b){
+  active=drawSurface({labels:b.map,w:112,h:112,cx:b.x,cy:b.y,rgb:b.rgb})
+  stamp(track.dx,track.dy);viewpoint()
+ }
+}
+function dropLock(){
+ const wasLocked=!!kind&&!!(track?.stable||autoApplied)
+ resetTracking()
+ if(wasLocked){setKind('');say('花を見失ったため、指定を解除しました。')}
+}
+function release(){
+ token++;clearInterval(timer)
+ if(stream)stream.getTracks().forEach(t=>t.stop())
+ video.pause();video.srcObject=null;stream=null;track=null
+ if(subject==='camera'){ctx.clearRect(0,0,base.width,base.height);tc.clearRect(0,0,224,224)}
+}
+function stop(message){
+ resetInput()
+ say(message)
+}
+function updateVideo(now){
+ const source=video
+ const side=Math.min(source.videoWidth,source.videoHeight)/Number($('zoom').value)
+ ctx.drawImage(source,(source.videoWidth-side)/2,(source.videoHeight-side)/2,side,side,0,0,560,560)
+ tc.drawImage(base,0,0,224,224)
+ const rgba=tc.getImageData(0,0,224,224).data,gray=new Uint8Array(12544)
+ for(let y=0;y<112;y++)for(let x=0;x<112;x++){
+  const k=4*(448*y+2*x);gray[112*y+x]=(rgba[k]+2*rgba[k+1]+rgba[k+2])>>2
+ }
+ if(track.frameTime&&(now-track.frameTime>600||track.vw!==source.videoWidth||track.vh!==source.videoHeight))dropLock()
+ let step=null
+ if(track.box&&track.gray){
+  step=motion78.motion(track.gray,gray,track.box,track.dx,track.dy)
+  if(!step)dropLock()
+  else{track.dx+=step.dx;track.dy+=step.dy}
+ }
+ const t=track
+ t.frameTime=now;t.vw=source.videoWidth;t.vh=source.videoHeight
+ const checked=!t.last||now-t.last>=210||Math.abs(t.dx)+Math.abs(t.dy)>15
+ if(checked){
+  const rgb=Uint8Array.from({length:224*224*3},(_,i)=>rgba[4*Math.floor(i/3)+i%3])
+  const found=field98.search(rgb),aim=t.aim||(t.box&&[(t.box.x+t.dx)/112,(t.box.y+t.dy)/112])
+  const dist=b=>Math.hypot(b[0]-aim[0],b[1]-aim[1])
+  const picked=aim?found.filter(b=>dist(b)<Math.max(.16,.6*b[2])).sort((a,b)=>dist(a)-dist(b))[0]:found.find(field98.central)
+  let next=null,q=null
+  if(picked){
+   t.aim=null
+   q=field98.focus(rgb,picked,found)
+   next=motion78.main(q.mask,39)
+  }
+  const hadLock=t.stable,prev=t.box
+  const same=!!(next&&prev&&Math.hypot(next.x-prev.x-t.dx,next.y-prev.y-t.dy)<Math.min(13,4+.35*Math.sqrt(prev.n))&&Math.abs(Math.log(next.n/prev.n))<.65)
+  // A missing mask can coast briefly on high-confidence optical motion.
+  // A competing mask, species change, flat frame or a long stall cannot.
+  const reliable=step&&step.rho>=.84&&step.error<35
+  const inView=prev&&prev.l+t.dx>=0&&prev.r+t.dx<112&&prev.t+t.dy>=0&&prev.b+t.dy<112
+  if(!q?.veto&&!next&&reliable&&inView&&now-t.lastMask<=540&&t.misses<2&&(!q?.uv||q.uv===t.lastName)){
+   next=prev;t.held=true;t.misses++;q=null
+  }else{
+   t.held=false;t.misses=0
+   if(next)t.lastMask=now
+  }
+  t.stable=same||t.held
+  if(hadLock&&!t.stable&&kind){dropLock();return true}
+  if(!t.stable){forgetVotes(t);t.rounds=0}
+  if(next&&!t.held)next.rgb=rgb
+  const outline=next?{labels:next.map,w:112,h:112,cx:next.x,cy:next.y,rgb:next.rgb}:null
+  t.rounds=(t.rounds||0)+1
+  if(!q?.ok&&!reliable)forgetVotes(t)
+  if(q?.veto)forgetVotes(t)
+  const vote=trackKey(t,q,outline,now)
+  const accepted=t.stable&&t.rounds>=4?vote:''
+  if(autoApplied&&accepted!==kind){kind='';autoApplied=false;example='';refresh()}
+  if(!kind&&accepted){kind=accepted;autoApplied=true;example=flora[kind].examples[0].id;refresh()}
+  if(t.stable){
+   if(!t.centered){centerSplit(next.x/112);t.centered=true}
+   active=drawSurface(outline)
+   if(kind)say(active==='uv'?'追跡中':'花の中心が見えるよう、正面から写してください。')
+   else if(t.repeat)say('種類を確認中…')
+   else{say('種類を判定できません。「花を選ぶ」で指定できます。')}
+  }else{
+   active='';say('一輪を正面から画面の中央に収めてください。')
+  }
+  t.last=now;t.box=next;if(!t.held)t.dx=t.dy=0;viewpoint()
+ }
+ // Expire between inference passes as well as at the next detection.
+ if(autoApplied&&now-t.lastVote>650){forgetVotes(t);setKind('')}
+ if(active==='uv'&&modelSurface&&(!checked||t.held))updateSurface(rgba,t.dx,t.dy)
+ t.gray=gray;stamp(t.dx,t.dy);$('snap').disabled=false
+}
+$('open').onclick=async()=>{
+ if(busy||subject==='camera')return
+ if(!isSecureContext||!navigator.mediaDevices?.getUserMedia){say('この環境ではカメラを使えません。「写真を選ぶ」からお試しください。');return}
+ const id=++token
+ $('open').disabled=$('import').disabled=true
+ say('カメラの使用を許可してください。')
+ try{
+  init()
+  const local=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})
+  if(id!==token||document.hidden){local.getTracks().forEach(t=>t.stop());return}
+  stream=local
+  for(const t of stream.getTracks())t.onended=()=>{if(id===token)stop('カメラ接続が終了しました。')}
+  video.srcObject=stream;await video.play()
+  if(id!==token)return
+  clearState();size(560,560);subject='camera';resetTracking();$('snap').disabled=true;setKind('')
+  let last=performance.now(),currentTime=-1
+  const schedule=fn=>video.requestVideoFrameCallback?video.requestVideoFrameCallback(fn):requestAnimationFrame(fn)
+  const run=()=>{
+   if(id!==token)return
+   try{
+    if(video.readyState>=2&&video.videoWidth&&currentTime!==video.currentTime){
+     currentTime=video.currentTime;last=performance.now()
+     updateVideo(last)
+     last=performance.now()
+    }
+    schedule(run)
+   }catch(e){console.error(e);stop('カメラの処理を停止しました。写真を選んでください。')}
+  }
+  timer=setInterval(()=>{
+   if(id!==token)return
+   const age=performance.now()-last
+   if(age>600){dropLock();$('snap').disabled=true;say('映像を待っています。')}
+   if(age>5000)stop('映像が止まったため終了しました。')
+  },300)
+  schedule(run)
+ }catch(e){
+  if(id===token){release();say(e.name==='NotAllowedError'?'カメラを使うにはブラウザで許可してください。写真も選べます。':'カメラを開けませんでした。写真も選べます。')}
+ }finally{$('open').disabled=$('import').disabled=false}
+}
+$('stop').onclick=()=>stop('カメラを停止しました。')
+$('zoom').onchange=()=>{if(autoApplied)setKind('');resetTracking();$('snap').disabled=true}
+$('snap').onclick=()=>{
+ if(!stream||$('snap').disabled)return
+ const k=autoApplied?'':kind,ex=example,old=track
+ const shot=document.createElement('canvas');shot.width=shot.height=560;shot.getContext('2d').drawImage(base,0,0)
+ release();subject='photo';ctx.drawImage(shot,0,0)
+ scan(old?.stable?k:'',old?.stable?ex:'')
+ if(old?.box&&old.stable&&boxes.length){
+  const d=b=>Math.hypot(b[0]-(old.box.x+old.dx)/112,b[1]-(old.box.y+old.dy)/112)
+  const best=boxes.indexOf([...boxes].sort((a,b)=>d(a)-d(b))[0])
+  if(d(boxes[best])>Math.max(.13,.40*boxes[best][2])){
+   setKind('');say('静止画で花の位置が変わりました。見たい花の中心をタップしてください。')
+  }else if(best>0)choose(best,true)
+ }
+}
+const leave=()=>{if(subject==='camera')stop('画面を離れたため停止しました。');else if(stream||$('open').disabled)release()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
+window.addEventListener('pagehide',leave)
+
+// Shared flower picker
+atlasUI.mount(k=>{
+ if(subject==='idle')return
+ setKind(k,kind===k?example:'')
+ if(subject==='photo'&&!area)say('花の中心をタップしてください。')
+})
+const hosted=!!document.querySelector('link[rel=manifest]')&&location.protocol!=='file:'
+function offline83(status){text('offline',status)}
+if(hosted){
+ if(!isSecureContext||!('serviceWorker' in navigator))offline83('オフライン利用不可')
+ else{
+  const check=async()=>{
+   const r=await navigator.serviceWorker.ready
+   if(r.scope!==new URL('./',location.href).href||!navigator.serviceWorker.controller)return
+   const ctrl=navigator.serviceWorker.controller
+   if(ctrl.scriptURL!==new URL('./sw.js',location.href).href)return
+   const channel=new MessageChannel()
+   channel.port1.onmessage=e=>{offline83(e.data.ready?'オフライン利用可':'再読み込みが必要です');channel.port1.close()}
+   ctrl.postMessage({type:'verify83'},[channel.port2])
+  }
+  navigator.serviceWorker.addEventListener('controllerchange',check)
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(check).catch(()=>offline83('オフライン準備未完了'))
+ }
+}
+resetInput()
+
+
+</script></body></html>
